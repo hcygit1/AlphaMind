@@ -32,6 +32,7 @@ DEFAULT_CONFIG = {
     # Internal agent debate stays in English for reasoning quality
     "output_language": "Chinese",
     # Debate and discussion settings
+    "max_analyst_workers": 3,
     "max_debate_rounds": 1,
     "max_risk_discuss_rounds": 1,
     "max_recur_limit": 100,

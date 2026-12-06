@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 import json
 from datetime import datetime, timedelta
-from typing import Dict, Any, Tuple, List, Optional
+from typing import Dict, Any, Tuple, List, Optional, Callable
+import threading
 
 import yfinance as yf
 
@@ -24,7 +25,7 @@ from alphamind.agents.utils.agent_states import (
     InvestDebateState,
     RiskDebateState,
 )
-from alphamind.dataflows.config import set_config
+from alphamind.dataflows.config import config_context, set_config
 
 # Import the new abstract tool methods from agent_utils
 from alphamind.agents.utils.agent_utils import (
@@ -49,7 +50,7 @@ from alphamind.agents.utils.agent_utils import (
 
 from .checkpointer import checkpoint_step, clear_checkpoint, get_checkpointer, thread_id
 from .conditional_logic import ConditionalLogic
-from .setup import GraphSetup
+from .setup import DEFAULT_MAX_ANALYST_WORKERS, GraphSetup, ResearchCancelledError, graph_runtime_hooks
 from .propagation import Propagator
 from .reflection import Reflector
 from .signal_processing import SignalProcessor
@@ -122,6 +123,9 @@ class AlphaMindGraph:
             self.deep_thinking_llm,
             self.tool_nodes,
             self.conditional_logic,
+            max_analyst_workers=self.config.get(
+                "max_analyst_workers", DEFAULT_MAX_ANALYST_WORKERS
+            ),
         )
 
         self.propagator = Propagator()
@@ -310,43 +314,58 @@ class AlphaMindGraph:
         if updates:
             self.memory_log.batch_update_with_outcomes(updates)
 
-    def propagate(self, company_name, trade_date):
+    def propagate(
+        self,
+        company_name,
+        trade_date,
+        on_progress: Optional[Callable[[str, str], None]] = None,
+        cancel_event: Optional[threading.Event] = None,
+    ):
         """Run the trading agents graph for a company on a specific date.
 
         When ``checkpoint_enabled`` is set in config, the graph is recompiled
         with a per-ticker SqliteSaver so a crashed run can resume from the last
         successful node on a subsequent invocation with the same ticker+date.
         """
+        if cancel_event is not None and cancel_event.is_set():
+            raise ResearchCancelledError("任务已中断")
+
         self.ticker = company_name
 
-        # Resolve any pending memory-log entries for this ticker before the pipeline runs.
-        self._resolve_pending_entries(company_name)
+        with config_context(self.config), graph_runtime_hooks(
+            cancel_event=cancel_event, on_progress=on_progress
+        ):
+            # Resolve any pending memory-log entries for this ticker before the pipeline runs.
+            self._resolve_pending_entries(company_name)
 
-        # Recompile with a checkpointer if the user opted in.
-        if self.config.get("checkpoint_enabled"):
-            self._checkpointer_ctx = get_checkpointer(
-                self.config["data_cache_dir"], company_name
-            )
-            saver = self._checkpointer_ctx.__enter__()
-            self.graph = self.workflow.compile(checkpointer=saver)
+            if cancel_event is not None and cancel_event.is_set():
+                raise ResearchCancelledError("任务已中断")
 
-            step = checkpoint_step(
-                self.config["data_cache_dir"], company_name, str(trade_date)
-            )
-            if step is not None:
-                logger.info(
-                    "Resuming from step %d for %s on %s", step, company_name, trade_date
+            # Recompile with a checkpointer if the user opted in.
+            if self.config.get("checkpoint_enabled"):
+                self._checkpointer_ctx = get_checkpointer(
+                    self.config["data_cache_dir"], company_name
                 )
-            else:
-                logger.info("Starting fresh for %s on %s", company_name, trade_date)
+                saver = self._checkpointer_ctx.__enter__()
+                self.graph = self.workflow.compile(checkpointer=saver)
 
-        try:
-            return self._run_graph(company_name, trade_date)
-        finally:
-            if self._checkpointer_ctx is not None:
-                self._checkpointer_ctx.__exit__(None, None, None)
-                self._checkpointer_ctx = None
-                self.graph = self.workflow.compile()
+                step = checkpoint_step(
+                    self.config["data_cache_dir"], company_name, str(trade_date)
+                )
+                if step is not None:
+                    logger.info(
+                        "Resuming from step %d for %s on %s", step, company_name, trade_date
+                    )
+                else:
+                    logger.info("Starting fresh for %s on %s", company_name, trade_date)
+
+            try:
+                return self._run_graph(company_name, trade_date)
+            finally:
+                if self._checkpointer_ctx is not None:
+                    self._checkpointer_ctx.__exit__(None, None, None)
+                    self._checkpointer_ctx = None
+                    self.graph = self.workflow.compile()
 
     def _run_graph(self, company_name, trade_date):
         """Execute the graph and write the resulting state to disk and memory log."""

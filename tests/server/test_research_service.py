@@ -297,3 +297,44 @@ def test_default_runner_summary_uses_report_summary_extractor(tmp_path: Path, mo
     result = research_service_module.default_runner("300750", "2026-06-03", lambda **kwargs: None)
 
     assert result["summary"] == "复用报告摘要。"
+
+
+def test_research_service_cancel_task_signals_cancel_event_and_aborts_live_thread(tmp_path: Path):
+    import threading
+    from alphamind.graph.setup import ResearchCancelledError
+
+    db_path = tmp_path / "cancel_live.sqlite3"
+    init_db(db_path)
+    upsert_default_identity(db_path)
+
+    entered = threading.Event()
+    downstream_called = []
+
+    def blocking_runner(ticker: str, trade_date: str, emit, cancel_event: threading.Event | None = None):
+        emit(stage="analysts", message="分析师启动")
+        entered.set()
+        assert cancel_event is not None
+        cancelled_in_time = cancel_event.wait(timeout=3.0)
+        if cancelled_in_time:
+            raise ResearchCancelledError("任务已中断")
+        downstream_called.append("pm")
+        return {"state_path": "/tmp/unused.json", "signal": "Buy", "summary": "不应到达"}
+
+    service = ResearchService(db_path=db_path, runner=blocking_runner)
+    task = service.create_task("300750", "2026-11-26")
+    worker = service.start_task(task["id"])
+
+    assert entered.wait(timeout=2.0)
+    service.cancel_task(task["id"])
+    worker.join(timeout=2.0)
+
+    assert not worker.is_alive()
+    assert downstream_called == []
+    updated = get_research_task(db_path, task["id"])
+    assert updated["status"] == "cancelled"
+    assert updated["report_id"] is None
+    events = service.get_events(task["id"])
+    assert events[-1]["status"] == "cancelled"
+    # 终态 cancelled 之后不应再出现 running 或 completed 事件
+    cancelled_idx = next(i for i, e in enumerate(events) if e["status"] == "cancelled")
+    assert all(e["status"] == "cancelled" for e in events[cancelled_idx:])
