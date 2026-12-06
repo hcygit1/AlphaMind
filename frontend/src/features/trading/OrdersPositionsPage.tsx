@@ -1,9 +1,10 @@
-import { ClipboardList, Loader2 } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getTradingAccount, listTradeDecisions } from "../../api/client";
+import { getTradingAccount, listTradeDecisions, peekCached } from "../../api/client";
 import type { TradeDecision, TradingAccountResponse, TradingOrder } from "../../api/types";
 import { CountUp } from "../../components/CountUp";
 import { ORDER_STATUS_LABEL, money, statusPillClass } from "../../lib/format";
+import { resolveSymbolName, useSymbolMap } from "../../lib/symbols";
 
 const ORDER_FILTERS = ["all", "pending", "filled", "rejected", "cancelled"] as const;
 type OrderFilter = (typeof ORDER_FILTERS)[number];
@@ -17,9 +18,13 @@ const FILTER_LABEL: Record<OrderFilter, string> = {
 };
 
 export function OrdersPositionsPage() {
-  const [accountData, setAccountData] = useState<TradingAccountResponse | null>(null);
-  const [decisions, setDecisions] = useState<TradeDecision[]>([]);
-  const [loading, setLoading] = useState(true);
+  const symbolMap = useSymbolMap();
+  const cachedAccount = peekCached<TradingAccountResponse>("/api/trading/account");
+  const [accountData, setAccountData] = useState<TradingAccountResponse | null>(() => cachedAccount ?? null);
+  const [decisions, setDecisions] = useState<TradeDecision[]>(
+    () => peekCached<TradeDecision[]>("/api/trading/decisions") ?? []
+  );
+  const [loading, setLoading] = useState(() => !cachedAccount);
   const [error, setError] = useState("");
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
 
@@ -36,7 +41,6 @@ export function OrdersPositionsPage() {
 
   useEffect(() => {
     let mounted = true;
-    setLoading(true);
     loadAll().finally(() => {
       if (mounted) {
         setLoading(false);
@@ -50,12 +54,12 @@ export function OrdersPositionsPage() {
   const positions = accountData?.positions ?? [];
   const orders = useMemo(() => {
     const list = [...(accountData?.orders ?? [])];
-    list.sort((a, b) => (a.exec_date === b.exec_date ? b.created_at.localeCompare(a.created_at) : b.exec_date.localeCompare(a.exec_date)));
+    list.sort((a, b) =>
+      a.exec_date === b.exec_date ? b.created_at.localeCompare(a.created_at) : b.exec_date.localeCompare(a.exec_date)
+    );
     return list;
   }, [accountData?.orders]);
 
-  // 每只持仓的最新已执行决策（含止损/目标价，供风控参考）；
-  // 结算后状态流转为 settled，与 executed 同样视为有效持仓计划
   const planByTicker = useMemo(() => {
     const map = new Map<string, TradeDecision>();
     for (const decision of decisions) {
@@ -73,10 +77,11 @@ export function OrdersPositionsPage() {
 
   if (loading) {
     return (
-      <section className="panel" aria-label="Orders and positions">
-        <div className="empty-table">
-          <Loader2 className="spin" size={22} aria-hidden="true" />
-          <span>正在加载订单与持仓...</span>
+      <section className="trading-workspace" aria-label="订单与持仓加载中">
+        <div className="skeleton-stack">
+          <div className="skeleton-card" style={{ height: 112 }} />
+          <div className="skeleton-card" style={{ height: 210 }} />
+          <div className="skeleton-card" style={{ height: 240 }} />
         </div>
       </section>
     );
@@ -88,87 +93,91 @@ export function OrdersPositionsPage() {
   const fillRate = orders.length > 0 ? filledCount / orders.length : null;
 
   return (
-    <section className="trading-workspace" aria-label="Orders and positions workspace">
-      {error && <p className="list-error">{error}</p>}
+    <section className="trading-workspace" aria-label="订单与持仓工作区">
+      {error && <p className="paper-error">{error}</p>}
 
-      <div className="panel">
-        <div className="panel-heading">
-          <div>
-            <h2>订单与持仓</h2>
-            <p>订单全历史与当前持仓明细，含成交费用与决策风控参考。</p>
-          </div>
+      <div className="metric-grid metric-grid-4">
+        <div className="metric-card primary-metric">
+          <span>持仓成本合计</span>
+          <strong>
+            <CountUp value={totalPositionCost} format={money} />
+          </strong>
         </div>
-        <div className="account-stats">
-          <div className="account-stat">
-            <span>持仓只数</span>
-            <strong>{positions.length}</strong>
-          </div>
-          <div className="account-stat">
-            <span>持仓成本合计</span>
-            <strong>
-              <CountUp value={totalPositionCost} format={money} />
-            </strong>
-          </div>
-          <div className="account-stat">
-            <span>累计手续费</span>
-            <strong>
-              <CountUp value={totalFee} format={money} />
-            </strong>
-          </div>
-          <div className="account-stat">
-            <span>订单成交率</span>
-            <strong>{fillRate === null ? "—" : `${(fillRate * 100).toFixed(0)}%（${filledCount}/${orders.length}）`}</strong>
-          </div>
+        <div className="metric-card">
+          <span>持仓只数</span>
+          <strong>{positions.length} 只</strong>
+        </div>
+        <div className="metric-card">
+          <span>累计手续费</span>
+          <strong>
+            <CountUp value={totalFee} format={money} />
+          </strong>
+        </div>
+        <div className="metric-card">
+          <span>订单成交率</span>
+          <strong>{fillRate === null ? "—" : `${(fillRate * 100).toFixed(0)}%（${filledCount}/${orders.length}）`}</strong>
         </div>
       </div>
 
-      <div className="panel">
-        <div className="panel-heading compact">
+      <section className="paper-card" aria-label="当前持仓">
+        <div className="paper-card-head">
           <h2>当前持仓</h2>
-          <span className="status-pill neutral">{positions.length} 只</span>
+          <span className="paper-chip">{positions.length} 只</span>
         </div>
         {positions.length === 0 ? (
-          <div className="empty-table">
-            <ClipboardList size={22} aria-hidden="true" />
+          <div className="paper-empty compact">
+            <ClipboardList size={20} aria-hidden="true" />
             <span>暂无持仓。在模拟交易页执行买入决策后，这里会展示持仓明细。</span>
           </div>
         ) : (
-          <div className="table-shell">
-            <div className="table-row table-head cols-7">
-              <span>代码</span>
-              <span>数量</span>
-              <span>可卖（T+1）</span>
-              <span>平均成本</span>
-              <span>成本合计</span>
-              <span>占持仓成本</span>
-              <span>风控参考（止损 → 目标）</span>
-            </div>
-            {positions.map((position) => {
-              const plan = planByTicker.get(position.ticker);
-              return (
-                <div className="table-row cols-7" key={position.ticker}>
-                  <strong>{position.ticker}</strong>
-                  <span>{position.quantity.toLocaleString("zh-CN")}</span>
-                  <span>{position.available.toLocaleString("zh-CN")}</span>
-                  <span>{money(position.avg_cost)}</span>
-                  <span>{money(position.cost_total)}</span>
-                  <span>
-                    {totalPositionCost > 0 ? `${((position.cost_total / totalPositionCost) * 100).toFixed(1)}%` : "—"}
-                  </span>
-                  <span className="muted">
-                    {plan ? `${money(plan.stop_loss)} → ${money(plan.price_target)}` : "—"}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="paper-table-wrap">
+            <table className="paper-table">
+              <thead>
+                <tr>
+                  <th>标的</th>
+                  <th className="num">数量</th>
+                  <th className="num">可卖（T+1）</th>
+                  <th className="num">平均成本</th>
+                  <th className="num">成本合计</th>
+                  <th className="num">占持仓成本</th>
+                  <th className="num">风控参考（止损 → 目标）</th>
+                </tr>
+              </thead>
+              <tbody>
+                {positions.map((position) => {
+                  const plan = planByTicker.get(position.ticker);
+                  const sName = resolveSymbolName(position.ticker, symbolMap);
+                  return (
+                    <tr key={position.ticker}>
+                      <td>
+                        <span className="ticker-inline">
+                          <strong className="mono">{position.ticker}</strong>
+                          {sName && <em>{sName}</em>}
+                        </span>
+                      </td>
+                      <td className="num">{position.quantity.toLocaleString("zh-CN")}</td>
+                      <td className="num">{position.available.toLocaleString("zh-CN")}</td>
+                      <td className="num">{money(position.avg_cost)}</td>
+                      <td className="num">{money(position.cost_total)}</td>
+                      <td className="num">
+                        {totalPositionCost > 0 ? `${((position.cost_total / totalPositionCost) * 100).toFixed(1)}%` : "—"}
+                      </td>
+                      <td className="num muted">
+                        {plan ? `${money(plan.stop_loss)} → ${money(plan.price_target)}` : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="panel">
-        <div className="panel-heading compact">
+      <section className="paper-card" aria-label="订单历史">
+        <div className="paper-card-head">
           <h2>订单历史</h2>
-          <span className="status-pill neutral">{orders.length} 笔</span>
+          <span className="paper-chip">{orders.length} 笔</span>
         </div>
         <div className="tab-row" role="tablist" aria-label="订单状态筛选">
           {ORDER_FILTERS.map((filter) => {
@@ -188,7 +197,7 @@ export function OrdersPositionsPage() {
           })}
         </div>
         {filteredOrders.length === 0 ? (
-          <div className="empty-table">
+          <div className="paper-empty compact">
             {orders.length === 0 ? (
               <span>暂无订单。在模拟交易页执行决策后，订单会记录在这里。</span>
             ) : (
@@ -196,42 +205,54 @@ export function OrdersPositionsPage() {
             )}
           </div>
         ) : (
-          <div className="table-shell">
-            <div className="table-row table-head cols-8">
-              <span>执行日</span>
-              <span>代码</span>
-              <span>方向</span>
-              <span>委托数量</span>
-              <span>成交价</span>
-              <span>成交量</span>
-              <span>手续费</span>
-              <span>状态</span>
-            </div>
-            {filteredOrders.map((order) => (
-              <OrderRow key={order.id} order={order} />
-            ))}
+          <div className="paper-table-wrap">
+            <table className="paper-table">
+              <thead>
+                <tr>
+                  <th>执行日</th>
+                  <th>标的</th>
+                  <th>方向</th>
+                  <th className="num">委托数量</th>
+                  <th className="num">成交价</th>
+                  <th className="num">成交量</th>
+                  <th className="num">手续费</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredOrders.map((order) => (
+                  <OrderRow key={order.id} order={order} symbolName={resolveSymbolName(order.ticker, symbolMap)} />
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+      </section>
     </section>
   );
 }
 
-function OrderRow({ order }: { order: TradingOrder }) {
-  const rejectNote = order.status === "rejected" && order.reject_reason ? `（${order.reject_reason}）` : "";
+function OrderRow({ order, symbolName }: { order: TradingOrder; symbolName: string }) {
   return (
-    <div className="table-row cols-8">
-      <span>{order.exec_date}</span>
-      <strong>{order.ticker}</strong>
-      <span>{order.side === "buy" ? "买入" : "卖出"}</span>
-      <span>{order.quantity.toLocaleString("zh-CN")}</span>
-      <span>{order.fill_price != null ? money(order.fill_price) : "—"}</span>
-      <span>{order.fill_quantity != null ? order.fill_quantity.toLocaleString("zh-CN") : "—"}</span>
-      <span>{order.fee_amount != null ? money(order.fee_amount) : "—"}</span>
-      <span className={statusPillClass(order.status)} title={order.reject_reason ?? undefined}>
-        {ORDER_STATUS_LABEL[order.status] ?? order.status}
-        {rejectNote && <small className="muted">{rejectNote}</small>}
-      </span>
-    </div>
+    <tr>
+      <td className="mono">{order.exec_date}</td>
+      <td>
+        <span className="ticker-inline">
+          <strong className="mono">{order.ticker}</strong>
+          {symbolName && <em>{symbolName}</em>}
+        </span>
+      </td>
+      <td>{order.side === "buy" ? "买入" : "卖出"}</td>
+      <td className="num">{order.quantity.toLocaleString("zh-CN")}</td>
+      <td className="num">{order.fill_price != null ? money(order.fill_price) : "—"}</td>
+      <td className="num">{order.fill_quantity != null ? order.fill_quantity.toLocaleString("zh-CN") : "—"}</td>
+      <td className="num">{order.fee_amount != null ? money(order.fee_amount) : "—"}</td>
+      <td>
+        <span className={statusPillClass(order.status)} title={order.reject_reason ?? undefined}>
+          {ORDER_STATUS_LABEL[order.status] ?? order.status}
+        </span>
+        {order.status === "rejected" && order.reject_reason && <small>{order.reject_reason}</small>}
+      </td>
+    </tr>
   );
 }

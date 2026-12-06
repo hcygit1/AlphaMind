@@ -34,8 +34,24 @@ const ROUTES: RouteKey[] = [
 ];
 
 function routeFromHash(): RouteKey {
-  const hash = window.location.hash.replace(/^#\/?/, "");
-  return (ROUTES as string[]).includes(hash) ? (hash as RouteKey) : "deep-research";
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  const path = raw.split("?")[0];
+  return (ROUTES as string[]).includes(path) ? (path as RouteKey) : "deep-research";
+}
+
+export function hashQueryParam(key: string): string | null {
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  const queryIndex = raw.indexOf("?");
+  if (queryIndex < 0) {
+    return null;
+  }
+  const params = new URLSearchParams(raw.slice(queryIndex + 1));
+  return params.get(key);
+}
+
+export function navigateToRoute(next: RouteKey, params?: Record<string, string>) {
+  const query = params ? new URLSearchParams(params).toString() : "";
+  window.location.hash = query ? `#/${next}?${query}` : `#/${next}`;
 }
 
 // 页面路由映射（React.lazy 需要 default 导出，这里用显式映射保持命名导出兼容）
@@ -72,8 +88,9 @@ export function App() {
       <div className="route-view" key={route}>
         <Suspense
           fallback={
-            <div className="route-loading" role="status" aria-live="polite">
-              加载中…
+            <div className="skeleton-stack" role="status" aria-live="polite" aria-label="页面加载中">
+              <div className="skeleton-card" style={{ height: 140 }} />
+              <div className="skeleton-card" style={{ height: 240 }} />
             </div>
           }
         >

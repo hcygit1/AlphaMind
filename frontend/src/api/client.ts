@@ -25,29 +25,88 @@ import type {
 export const AGENT_SESSION_STORAGE_KEY = "alphamind_session_id";
 export const AGENT_SESSION_READY_EVENT = "alphamind-agent-session-ready";
 export const AGENT_CONTEXT_SYNC_EVENT = "alphamind-agent-context-sync";
+export const AGENT_PAGE_CONTEXT_UPDATED_EVENT = "alphamind-agent-page-context-updated";
+
+export type AgentPageContextSummary = {
+  page: string;
+  label: string;
+};
 
 export type AgentContextSyncDetail = {
   sessionId: string;
   tasks: Promise<unknown>[];
 };
 
+export type StockMetaItem = {
+  symbol: string;
+  name: string;
+  industry?: string | null;
+  universe?: string;
+};
+
+export type MarketSyncStatus = {
+  run: {
+    id: string;
+    universe: string;
+    status: string;
+    total_symbols: number;
+    done_symbols: number;
+    failed_symbols: string;
+    error_message?: string | null;
+    started_at: string;
+    finished_at?: string | null;
+  } | null;
+  stats: {
+    symbols: number;
+    bars: number;
+    min_date?: string | null;
+    max_date?: string | null;
+  };
+};
+
 const API_BASE =
   (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL ??
   "http://127.0.0.1:8000";
 
-// GET 并发去重：同一时刻的重复请求共享一次网络往返；不做结果缓存，避免交易数据陈旧
+// GET 并发去重 + 短生命周期 SWR 快照：
+// 1) 切页时可通过 peekCached 同步秒出上一轮数据（消除反复骨架屏闪烁），同时后台照常发起 revalidate 请求；
+// 2) 任何 POST / PUT / DELETE 写操作立即清空快照，保证交易/持仓/设置数据绝不陈旧。
 const inflightGets = new Map<string, Promise<unknown>>();
+const swrCache = new Map<string, { value: unknown; ts: number }>();
+const SWR_MAX_AGE_MS = 45_000;
+
+export function peekCached<T>(path: string): T | undefined {
+  const hit = swrCache.get(path);
+  if (!hit) return undefined;
+  if (Date.now() - hit.ts > SWR_MAX_AGE_MS) {
+    swrCache.delete(path);
+    return undefined;
+  }
+  return hit.value as T;
+}
+
+export function invalidateApiCache() {
+  swrCache.clear();
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isGet = !init?.method || init.method === "GET";
   if (!isGet) {
-    return fetchOnce<T>(path, init);
+    invalidateApiCache();
+    const res = await fetchOnce<T>(path, init);
+    invalidateApiCache();
+    return res;
   }
   const existing = inflightGets.get(path) as Promise<T> | undefined;
   if (existing) {
     return existing;
   }
-  const pending = fetchOnce<T>(path, init).finally(() => inflightGets.delete(path));
+  const pending = fetchOnce<T>(path, init)
+    .then((data) => {
+      swrCache.set(path, { value: data, ts: Date.now() });
+      return data;
+    })
+    .finally(() => inflightGets.delete(path));
   inflightGets.set(path, pending);
   return pending;
 }
@@ -77,7 +136,6 @@ async function fetchOnce<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(formatApiError(text, response.statusText));
   }
 
-  // 204 / 空 body（部分 PUT、DELETE 接口）直接返回，避免 JSON 解析空串报错
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
@@ -179,8 +237,41 @@ export function sendAgentMessage(sessionId: string, content: string) {
   });
 }
 
+export function getHealth() {
+  return request<{ status: string }>("/api/health");
+}
+
+export function getMarketSymbols(universe?: string) {
+  const query = universe ? `?universe=${encodeURIComponent(universe)}` : "";
+  return request<StockMetaItem[]>(`/api/market/symbols${query}`);
+}
+
+export function getMarketSyncStatus(universe = "000300") {
+  return request<MarketSyncStatus>(`/api/market/sync/status?universe=${encodeURIComponent(universe)}`);
+}
+
+export function startMarketSync(universe = "000300") {
+  return request<MarketSyncStatus["run"]>(`/api/market/sync?universe=${encodeURIComponent(universe)}`, {
+    method: "POST"
+  });
+}
+
 export function savePageContext(sessionId: string, page: string, context: Record<string, unknown>) {
-  return request<Record<string, unknown>>("/api/runtime/page-context", {
+  const ticker = typeof context.ticker === "string" && context.ticker ? context.ticker : "";
+  const tradeDate = typeof context.trade_date === "string" && context.trade_date ? context.trade_date : "";
+  const pageLabel =
+    page === "report_detail"
+      ? `报告 · ${ticker || "详情"}${tradeDate ? ` (${tradeDate})` : ""}`
+      : page === "deep_research"
+        ? `深度投研${ticker ? ` · ${ticker}` : ""}`
+        : page;
+  window.dispatchEvent(
+    new CustomEvent<AgentPageContextSummary>(AGENT_PAGE_CONTEXT_UPDATED_EVENT, {
+      detail: { page, label: pageLabel }
+    })
+  );
+  // 同步上下文属于旁路元数据，不触发交易数据缓存清空
+  return fetchOnce<Record<string, unknown>>("/api/runtime/page-context", {
     method: "PUT",
     body: JSON.stringify({ session_id: sessionId, page, context })
   });

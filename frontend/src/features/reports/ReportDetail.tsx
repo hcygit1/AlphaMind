@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -11,9 +12,13 @@ import {
   type AgentContextSyncDetail
 } from "../../api/client";
 import type { ReportDetailResponse, TradeDecision } from "../../api/types";
-import { DECISION_STATUS_LABEL, stripMarkdown } from "../../lib/format";
+import { showToast } from "../../components/Toast";
+import { DECISION_STATUS_LABEL, signalPillClass, statusPillClass, stripMarkdown } from "../../lib/format";
+import { resolveSymbolName, useSymbolMap } from "../../lib/symbols";
 
 export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
+  const symbolMap = useSymbolMap();
+  const symbolName = resolveSymbolName(detail.report.ticker, symbolMap);
   const [activeTab, setActiveTab] = useState(detail.sections[0]?.id ?? "");
   const active = detail.sections.find((section) => section.id === activeTab) ?? detail.sections[0];
   const finalDecision = detail.sections.find((section) => section.id === "final_decision");
@@ -22,6 +27,14 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
   const [executing, setExecuting] = useState(false);
   const [executeMessage, setExecuteMessage] = useState("");
   const [executeError, setExecuteError] = useState("");
+  const aliveRef = useRef(true);
+
+  useEffect(
+    () => () => {
+      aliveRef.current = false;
+    },
+    []
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -42,6 +55,30 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
     };
   }, [detail.report.id]);
 
+  async function pollDecisionTerminal(decisionId: string, timeoutMs = 60000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline && aliveRef.current) {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      if (!aliveRef.current) return;
+      try {
+        const list = await listTradeDecisions();
+        const current = list.find((d) => d.id === decisionId);
+        if (current && current.status !== "executing") {
+          setDecision(current);
+          const msg = `决策状态已更新：${DECISION_STATUS_LABEL[current.status] ?? current.status}。`;
+          setExecuteMessage(msg);
+          showToast(msg, current.status === "executed" ? "success" : "info");
+          return;
+        }
+      } catch {
+        // 单次轮询失败不中断
+      }
+    }
+    if (aliveRef.current) {
+      setExecuteMessage("决策仍在后台执行中，稍后可在模拟交易页查看结果。");
+    }
+  }
+
   async function handleExecute() {
     if (!decision) {
       return;
@@ -52,21 +89,29 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
     try {
       const result = await executeTradeDecision(decision.id);
       if (result.status === "executing") {
-        setExecuteMessage("决策已提交后台执行（Judge 评审中），状态稍后自动更新。");
+        setExecuteMessage("决策已提交后台执行（Judge 评审中），完成后自动更新…");
+        showToast("已提交后台执行，正在风控评审…", "info");
+        await pollDecisionTerminal(decision.id);
       } else if (result.status === "executed") {
         const order = result.order ?? result.orders?.[result.orders.length - 1];
-        setExecuteMessage(
-          order
-            ? `已下单：${order.ticker} ${order.side === "buy" ? "买入" : "卖出"} ${order.quantity} 股，执行日 ${order.exec_date}。`
-            : "决策已执行。"
-        );
+        const msg = order
+          ? `已下单：${order.ticker} ${order.side === "buy" ? "买入" : "卖出"} ${order.quantity} 股，执行日 ${order.exec_date}。`
+          : "决策已执行。";
+        setExecuteMessage(msg);
+        showToast(msg, "success");
+        const decisions = await listTradeDecisions();
+        setDecision(decisions.find((d) => d.id === decision.id) ?? decision);
       } else {
-        setExecuteMessage(`${result.status === "blocked" ? "Judge 拦截" : "未下单"}：${result.reason ?? ""}`);
+        const msg = `${result.status === "blocked" ? "Judge 拦截" : "未下单"}：${result.reason ?? ""}`;
+        setExecuteMessage(msg);
+        showToast(msg, "info");
+        const decisions = await listTradeDecisions();
+        setDecision(decisions.find((d) => d.id === decision.id) ?? decision);
       }
-      const decisions = await listTradeDecisions();
-      setDecision(decisions.find((d) => d.id === decision.id) ?? decision);
     } catch (exc) {
-      setExecuteError(exc instanceof Error ? exc.message : String(exc));
+      const msg = exc instanceof Error ? exc.message : String(exc);
+      setExecuteError(msg);
+      showToast(msg, "error");
     } finally {
       setExecuting(false);
     }
@@ -78,10 +123,11 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
 
   useEffect(() => {
     function saveCurrentPageContext(sessionId: string) {
+      const displayTicker = symbolName ? `${detail.report.ticker} ${symbolName}` : detail.report.ticker;
       return savePageContext(sessionId, "report_detail", {
         active_report_id: detail.report.id,
         active_tab: activeTab,
-        ticker: detail.report.ticker,
+        ticker: displayTicker,
         trade_date: detail.report.trade_date,
         signal: detail.report.signal
       });
@@ -96,11 +142,11 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
     }
 
     function handleContextSync(event: Event) {
-      const detail = (event as CustomEvent<AgentContextSyncDetail>).detail;
-      if (!detail?.sessionId) {
+      const detailEvent = (event as CustomEvent<AgentContextSyncDetail>).detail;
+      if (!detailEvent?.sessionId) {
         return;
       }
-      detail.tasks.push(saveCurrentPageContext(detail.sessionId));
+      detailEvent.tasks.push(saveCurrentPageContext(detailEvent.sessionId));
     }
 
     syncPageContext();
@@ -110,30 +156,34 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
       window.removeEventListener(AGENT_SESSION_READY_EVENT, syncPageContext);
       window.removeEventListener(AGENT_CONTEXT_SYNC_EVENT, handleContextSync);
     };
-  }, [activeTab, detail.report.id, detail.report.signal, detail.report.ticker, detail.report.trade_date]);
+  }, [activeTab, detail.report.id, detail.report.signal, detail.report.ticker, detail.report.trade_date, symbolName]);
 
   return (
-    <article className="panel report-detail">
+    <article className="panel hero-card report-detail">
       <header className="report-detail-header">
         <div className="report-title-row">
           <div>
-            <span className="workspace-kicker">RESEARCH REPORT</span>
-            <h2>{detail.report.ticker}</h2>
-            <span>
-              {detail.report.trade_date} · {detail.report.signal}
+            <h2 className="report-hero-title">
+              <span className="mono">{detail.report.ticker}</span>
+              {symbolName && <span>{symbolName}</span>}
+            </h2>
+            <span className="muted">
+              分析日期 {detail.report.trade_date} · 共 {detail.sections.length} 个分析维度
             </span>
           </div>
-          <span className="status-pill neutral">{detail.report.signal}</span>
+          <span className={signalPillClass(detail.report.signal)}>{detail.report.signal}</span>
         </div>
+
         <div className="report-summary-card">
-          <strong>决策摘要</strong>
+          <strong>核心结论摘要</strong>
           <p>{stripMarkdown(detail.report.summary)}</p>
         </div>
+
         {decision && (
           <div className="decision-card">
             <div className="decision-card-head">
-              <strong>交易决策</strong>
-              <span className={decision.status === "draft" ? "status-pill warning" : "status-pill neutral"}>
+              <strong>关联交易决策</strong>
+              <span className={statusPillClass(decision.status)}>
                 {DECISION_STATUS_LABEL[decision.status] ?? decision.status}
               </span>
             </div>
@@ -146,20 +196,23 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
               <span>结算 T+{decision.settlement_days} 交易日</span>
             </div>
             {decision.status === "draft" && (
-              <button className="primary-action" type="button" onClick={handleExecute} disabled={executing}>
-                {executing ? "执行中..." : "执行交易决策"}
+              <button className="paper-btn primary" type="button" onClick={() => void handleExecute()} disabled={executing}>
+                {executing && <Loader2 className="spin" size={14} aria-hidden="true" />}
+                {executing ? "执行中…" : "执行交易决策"}
               </button>
             )}
             {executeMessage && <p className="trading-message">{executeMessage}</p>}
             {executeError && <p className="form-error">{executeError}</p>}
           </div>
         )}
+
         {finalDecision?.summary && finalDecision.id !== active?.id && (
           <button className="summary-link" type="button" onClick={() => setActiveTab(finalDecision.id)}>
-            查看最终决策
+            直达最终决策章节
           </button>
         )}
       </header>
+
       <div className="tab-row" role="tablist" aria-label="报告章节">
         {detail.sections.map((section) => (
           <button
@@ -176,6 +229,7 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
           </button>
         ))}
       </div>
+
       {active ? (
         <section
           className="report-section"
@@ -184,11 +238,10 @@ export function ReportDetail({ detail }: { detail: ReportDetailResponse }) {
           aria-labelledby={`report-tab-${active.id}`}
         >
           <div className="report-section-heading">
-            <span className="workspace-kicker">SECTION</span>
             <h3>{active.title}</h3>
           </div>
           <div className="section-summary-box">
-            <strong>快速摘要</strong>
+            <strong>章节速览</strong>
             <p>{active.summary ? stripMarkdown(active.summary) : "暂无摘要"}</p>
           </div>
           <div className="markdown-body">

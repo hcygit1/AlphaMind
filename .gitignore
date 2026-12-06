@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!/frontend/src/lib/
 lib64/
 parts/
 sdist/
@@ -231,3 +232,8 @@ __marimo__/
 # Local planning & screenshots
 .planning/
 screenshots/
+
+# Local AI & prototype tooling
+.agents/
+.workbuddy/
+.wbapp_*.genie

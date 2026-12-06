@@ -8,14 +8,16 @@ import {
   updateAutomationSettings
 } from "../../api/client";
 import type { AutomationSettings, WatchlistItem } from "../../api/types";
+import { showToast } from "../../components/Toast";
+import { resolveSymbolName, useSymbolMap } from "../../lib/symbols";
 
 export function AutomationPanel() {
+  const symbolMap = useSymbolMap();
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [settings, setSettings] = useState<AutomationSettings | null>(null);
   const [newTicker, setNewTicker] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -39,13 +41,16 @@ export function AutomationPanel() {
     }
     setBusy(true);
     setError("");
-    setMessage("");
     try {
       await addWatchlistTicker(ticker);
+      const sName = resolveSymbolName(ticker, symbolMap);
+      showToast(`已将 ${ticker}${sName ? ` ${sName}` : ""} 加入每日自动投研`, "success");
       setNewTicker("");
       await load();
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : String(exc));
+      const msg = exc instanceof Error ? exc.message : String(exc);
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setBusy(false);
     }
@@ -54,12 +59,14 @@ export function AutomationPanel() {
   async function handleRemove(ticker: string) {
     setBusy(true);
     setError("");
-    setMessage("");
     try {
       await removeWatchlistTicker(ticker);
+      showToast(`已移除自选股 ${ticker}`, "info");
       await load();
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : String(exc));
+      const msg = exc instanceof Error ? exc.message : String(exc);
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setBusy(false);
     }
@@ -68,13 +75,21 @@ export function AutomationPanel() {
   async function handleSettingsChange(patch: { enabled?: boolean; run_time?: string }) {
     setBusy(true);
     setError("");
-    setMessage("");
     try {
       const updated = await updateAutomationSettings(patch);
       setSettings(updated);
-      setMessage(patch.enabled !== undefined ? (patch.enabled ? "自动化投研已开启" : "自动化投研已关闭") : "运行时间已更新");
+      showToast(
+        patch.enabled !== undefined
+          ? patch.enabled
+            ? "自动化定时投研已开启"
+            : "自动化定时投研已关闭"
+          : `每日运行时间已更新为 ${updated.run_time}`,
+        "success"
+      );
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : String(exc));
+      const msg = exc instanceof Error ? exc.message : String(exc);
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setBusy(false);
     }
@@ -87,7 +102,7 @@ export function AutomationPanel() {
       <div className="panel-heading">
         <div>
           <h2>
-            <Timer size={18} aria-hidden="true" /> 自动化投研
+            <Timer size={17} aria-hidden="true" /> 自动化投研
           </h2>
           <p>维护自选股并设置每日定时任务：到点后自动对自选股逐个执行深度投研。</p>
         </div>
@@ -102,7 +117,6 @@ export function AutomationPanel() {
         </label>
       </div>
       {error && <p className="form-error">{error}</p>}
-      {message && <p className="trading-message">{message}</p>}
       <div className="automation-body">
         <div className="watchlist-manage">
           <form className="watchlist-add" onSubmit={handleAdd}>
@@ -113,7 +127,7 @@ export function AutomationPanel() {
               disabled={busy}
             />
             <button className="secondary-action" type="submit" disabled={busy || !newTicker.trim()}>
-              {busy ? <Loader2 className="spin" size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+              {busy ? <Loader2 className="spin" size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
               添加
             </button>
           </form>
@@ -121,20 +135,24 @@ export function AutomationPanel() {
             <p className="muted watchlist-empty">自选股为空。添加后才会执行每日自动投研。</p>
           ) : (
             <ul className="watchlist-items">
-              {watchlist.map((item) => (
-                <li key={item.id}>
-                  <strong>{item.ticker}</strong>
-                  <button
-                    className="icon-action"
-                    type="button"
-                    aria-label={`移除 ${item.ticker}`}
-                    disabled={busy}
-                    onClick={() => void handleRemove(item.ticker)}
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
+              {watchlist.map((item) => {
+                const sName = resolveSymbolName(item.ticker, symbolMap);
+                return (
+                  <li key={item.id}>
+                    <strong className="mono">{item.ticker}</strong>
+                    {sName && <span className="watchlist-name">{sName}</span>}
+                    <button
+                      className="icon-action"
+                      type="button"
+                      aria-label={`移除 ${item.ticker}`}
+                      disabled={busy}
+                      onClick={() => void handleRemove(item.ticker)}
+                    >
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
