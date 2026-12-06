@@ -17,6 +17,13 @@ from server.trading.order_service import OrderError, OrderService, get_positions
 
 class TradingQueryTool:
     name = "trading_query"
+    description = (
+        "只读工具：查询模拟交易账户的当前现金、持仓明细（含 T+1 可卖股数与成本均价）、最近订单状态及待执行交易决策。"
+    )
+    parameters: dict[str, Any] = {
+        "type": "object",
+        "properties": {},
+    }
 
     def __init__(self, db_path: Path | str):
         self.db_path = Path(db_path)
@@ -64,6 +71,22 @@ class TradingQueryTool:
 
 class ExecuteDecisionTool:
     name = "execute_decision"
+    description = (
+        "写操作工具（仅在用户明确要求执行交易决策或模拟下单时调用）：对当前打开报告关联的待执行决策或指定 decision_id 执行风控校验与模拟下单。"
+    )
+    parameters: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "decision_id": {
+                "type": "string",
+                "description": "可选。要执行的交易决策 ID；不传时默认取当前打开报告关联的决策。",
+            },
+            "report_id": {
+                "type": "string",
+                "description": "可选。报告 ID，用于定位关联的待执行交易决策。",
+            },
+        },
+    }
 
     def __init__(self, db_path: Path | str, judge: Any | None = None):
         self.db_path = Path(db_path)

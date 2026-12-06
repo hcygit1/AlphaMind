@@ -1,4 +1,4 @@
-"""Simple first-pass intent router."""
+"""Keyword fallback intent router (used when no LLM is configured or available)."""
 
 from __future__ import annotations
 
@@ -23,4 +23,8 @@ class IntentRouter:
             return Intent(name="trading_query", arguments={})
         if any(keyword in text for keyword in ("总结", "报告", "最终决策", "风控")):
             return Intent(name="report_summary", arguments={})
+        if any(keyword in text for keyword in ("因子", "ic", "分层")):
+            return Intent(name="factor_eval_query", arguments={})
+        if any(keyword in text for keyword in ("回测", "策略", "夏普", "换手")):
+            return Intent(name="strategy_run_query", arguments={})
         return Intent(name="chat", arguments={})

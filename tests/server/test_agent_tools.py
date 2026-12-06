@@ -3,10 +3,16 @@ from pathlib import Path
 
 from alphamind.agent_runtime.context.types import AgentContext
 from alphamind.agent_runtime.tools.deep_research import DeepResearchTool
+from alphamind.agent_runtime.tools.quant_query import FactorEvalQueryTool, StrategyRunQueryTool
 from alphamind.agent_runtime.tools.report_summary import ReportSummaryTool
 from alphamind.agent_runtime.tools.trading import ExecuteDecisionTool, TradingQueryTool
 from server.db.connection import init_db
-from server.db.repositories import upsert_default_identity, upsert_report
+from server.db.repositories import (
+    save_factor_eval,
+    save_strategy_run,
+    upsert_default_identity,
+    upsert_report,
+)
 from server.db.trading_repositories import (
     create_decision,
     create_order,
@@ -279,3 +285,88 @@ def test_execute_decision_tool_fails_when_report_has_no_decision(tmp_path: Path)
 
     assert result.status == "failed"
     assert "没有对应的交易决策" in result.content
+
+
+def test_report_summary_tool_supports_ticker_lookup_and_section_body(tmp_path: Path):
+    db_path = tmp_path / "test.sqlite3"
+    state_path = tmp_path / "state.json"
+    state_path.write_text(
+        json.dumps(
+            {
+                "fundamentals_report": "ROE 维持 18.6%，经营现金流充沛。" * 15,
+                "final_trade_decision": "**Rating**: Buy",
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    init_db(db_path)
+    upsert_default_identity(db_path)
+    upsert_report(db_path, "300750", "2026-11-26", "Buy", "业绩超预期", str(state_path))
+
+    result = ReportSummaryTool(db_path).run(
+        {"ticker": "300750 宁德时代", "section": "fundamentals"},
+        AgentContext("default_user", "default_workspace", "session_1"),
+    )
+
+    assert result.status == "completed"
+    assert "基本面分析" in result.content
+    assert "ROE 维持 18.6%" in result.content
+    assert result.payload["section"] == "fundamentals"
+
+
+def test_quant_query_tools_read_factor_and_strategy_records(tmp_path: Path):
+    db_path = tmp_path / "test.sqlite3"
+    init_db(db_path)
+    upsert_default_identity(db_path)
+
+    empty_factor = FactorEvalQueryTool(db_path).run({}, _ctx())
+    empty_strat = StrategyRunQueryTool(db_path).run({}, _ctx())
+    assert "暂无已保存的因子评价记录" in empty_factor.content
+    assert "暂无已保存的策略回测记录" in empty_strat.content
+
+    save_factor_eval(
+        db_path,
+        factor_key="momentum",
+        params={"window": 20},
+        universe="000300",
+        start_date="2024-01-31",
+        end_date="2026-10-30",
+        summary={
+            "n_periods": 32,
+            "ic_mean": 0.052,
+            "ic_std": 0.14,
+            "icir": 0.371,
+            "win_rate": 0.625,
+            "long_short_annual": 0.152,
+            "quantile_annuals": {"Q1": -0.04, "Q5": 0.11},
+        },
+    )
+    save_strategy_run(
+        db_path,
+        name="动量 Top10",
+        rules={"factor": "momentum", "top_n": 10},
+        universe="000300",
+        start_date="2024-01-31",
+        end_date="2026-10-30",
+        metrics={
+            "n_periods": 32,
+            "annual_return": 0.184,
+            "sharpe": 1.26,
+            "max_drawdown": -0.118,
+            "win_rate": 0.65,
+            "avg_turnover": 0.22,
+            "benchmark_annual_return": 0.062,
+        },
+        detail={"nav_curve": {"dates": [], "nav": [], "benchmark_nav": []}, "periods": []},
+    )
+
+    factor_res = FactorEvalQueryTool(db_path).run({"factor_key": "momentum"}, _ctx())
+    strat_res = StrategyRunQueryTool(db_path).run({}, _ctx())
+
+    assert factor_res.status == "completed"
+    assert "0.0520" in factor_res.content
+    assert "15.20%" in factor_res.content
+    assert strat_res.status == "completed"
+    assert "动量 Top10" in strat_res.content
+    assert "18.40%" in strat_res.content
