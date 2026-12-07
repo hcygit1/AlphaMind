@@ -50,4 +50,8 @@ def create_llm_client(
         from .azure_client import AzureOpenAIClient
         return AzureOpenAIClient(model, base_url, **kwargs)
 
+    if provider_lower in ("workbuddy", "acp"):
+        from .acp_client import WorkBuddyACPClient
+        return WorkBuddyACPClient(model, base_url, provider=provider_lower, **kwargs)
+
     raise ValueError(f"Unsupported LLM provider: {provider}")

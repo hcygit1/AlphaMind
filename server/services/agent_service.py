@@ -44,6 +44,10 @@ _PROVIDER_KEY_ENV: dict[str, tuple[str, ...]] = {
 
 def _has_llm_credentials(provider: str) -> bool:
     provider_lower = provider.strip().lower()
+    if provider_lower in ("workbuddy", "acp"):
+        from alphamind.llm_clients.acp_client import is_workbuddy_available
+
+        return is_workbuddy_available()
     if provider_lower == "ollama" or os.getenv("ALPHAMIND_LLM_BACKEND_URL"):
         return True
     env_names = _PROVIDER_KEY_ENV.get(provider_lower, ())
