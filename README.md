@@ -238,18 +238,15 @@ alphamind --help     # 查看所有选项
 
 ## Web UI
 
-内置 Vite + React 投研工作台（Investment Workbench），覆盖从研究到模拟交易的完整闭环，同样保留 Streamlit 旧入口（`alphamind-web`）作为兼容。
+内置 Vite + React 投研工作台（Investment Workbench），覆盖从研究到模拟交易的完整闭环。
 
 ### 启动
 
 ```bash
-# 方式一：启动 React 工作台（需先启动后端 API）
+# 启动后端 API + React 工作台
 uvicorn server.main:app --host 127.0.0.1 --port 8000
 cd frontend && npm install && npm run dev
 # 打开浏览器访问 http://localhost:5173
-
-# 方式二：Streamlit 旧界面（兼容入口）
-alphamind-web
 ```
 
 ### 功能模块
@@ -348,7 +345,6 @@ AlphaMind/
 │       └── conditional_logic.py
 ├── server/                    # FastAPI 服务层（SSE / 模拟交易闭环 / 调度）
 ├── frontend/                  # Vite + React 投研工作台
-├── web/                       # Streamlit 旧入口（兼容保留）
 ├── scripts/
 │   ├── smoke_structured_output.py
 │   └── manual/                # 手工诊断脚本

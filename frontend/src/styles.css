@@ -1352,8 +1352,7 @@ summary:focus-visible {
   max-width: var(--workspace-max);
 }
 
-.trading-message,
-.paper-message {
+.trading-message {
   margin: 0;
   padding: 10px 14px;
   border: 1px solid rgba(20, 125, 111, 0.25);

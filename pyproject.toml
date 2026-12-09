@@ -36,8 +36,6 @@ dependencies = [
     "tqdm>=4.67.1",
     "typing-extensions>=4.14.0",
     "yfinance>=0.2.63",
-    "streamlit>=1.45.0",
-    "fpdf2>=2.8.0",
     "python-dotenv>=1.1.0",
 ]
 
@@ -52,10 +50,9 @@ google = ["langchain-google-genai>=4.0.0"]
 
 [project.scripts]
 alphamind = "cli.main:app"
-alphamind-web = "web.launch:main"
 
 [tool.setuptools.packages.find]
-include = ["alphamind*", "cli*", "web*", "server*"]
+include = ["alphamind*", "cli*", "server*"]
 
 [tool.setuptools.package-data]
 cli = ["static/*"]

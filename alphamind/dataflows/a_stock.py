@@ -783,11 +783,6 @@ def get_fundamentals(
 # ---- 4. get_balance_sheet ----
 
 
-def _sina_stock_code(code: str) -> str:
-    """Pure 6-digit code → sina format (sh688017 / sz000001 / bj832000)."""
-    return f"{_get_prefix(code)}{code}"
-
-
 def _get_financial_report_sina(
     code: str, report_type: str, freq: str, curr_date: str = None,
 ) -> pd.DataFrame:
