@@ -1,9 +1,25 @@
-<h1 align="center">AlphaMind</h1>
+<p align="center">
+  <img src="assets/header-banner.svg" width="100%" alt="AlphaMind — A 股多 Agent 智能投研系统"/>
+</p>
 
 <p align="center">
-  面向 A 股市场的多 Agent 智能投研系统<br>
   基于 <a href="https://github.com/TauricResearch/TradingAgents">TauricResearch/TradingAgents</a> 架构深度特化<br>
   全 Apache 2.0 开源 · pip install 即跑 · 零外部服务依赖
+</p>
+
+<p align="center">
+  <a href="https://readme-typing-svg.demolab.com"><img src="https://readme-typing-svg.demolab.com?font=Noto+Sans+SC&weight=500&size=16&duration=3200&pause=900&color=147D6F&center=true&vCenter=true&random=false&width=640&height=44&lines=7+AI+Analysts+%C2%B7+Bull%2FBear+%E8%BE%A9%E8%AE%BA+%C2%B7+Portfolio+Manager+%E7%BB%88%E5%B1%80%E5%86%B3%E7%AD%96;T%2B1+%E6%92%AE%E5%90%88+%C2%B7+%E6%B6%A8%E8%B7%8C%E5%81%9C+%C2%B7+%E6%89%8B%E6%95%B0%E7%BA%A6%E6%9D%9F+%C2%B7+A+%E8%82%A1%E4%BA%A4%E6%98%93%E8%A7%84%E5%88%99%E5%85%A8%E4%BB%BF%E7%9C%9F;A+%E8%82%A1%E5%85%A8%E5%85%8D%E8%B4%B9%E6%95%B0%E6%8D%AE%E6%BA%90+%C2%B7+%E9%9B%B6%E7%A7%AF%E5%88%86%E5%A2%99+%C2%B7+%E9%9B%B6+API+Key" alt="typing"/></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/hcygit1/AlphaMind/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/hcygit1/AlphaMind?style=flat-square&color=147d6f"/></a>
+  <a href="https://github.com/hcygit1/AlphaMind/network/members"><img alt="Forks" src="https://img.shields.io/github/forks/hcygit1/AlphaMind?style=flat-square&color=147d6f"/></a>
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/License-Apache_2.0-147d6f?style=flat-square"/></a>
+  <a href="https://arxiv.org/abs/2412.20138"><img alt="论文" src="https://img.shields.io/badge/arXiv-2412.20138-b31b1b?style=flat-square"/></a>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white"/>
+  <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Orchestration-147d6f?style=flat-square&logo=langchain&logoColor=white"/>
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Server-009688?style=flat-square&logo=fastapi&logoColor=white"/>
+  <img alt="React" src="https://img.shields.io/badge/React%20%2B%20Vite-Workbench-61dafb?style=flat-square&logo=react&logoColor=white"/>
 </p>
 
 <p align="center">
@@ -11,11 +27,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hcygit1/AlphaMind/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/hcygit1/AlphaMind?style=social"/></a>
-  <a href="https://github.com/hcygit1/AlphaMind/network/members"><img alt="Forks" src="https://img.shields.io/github/forks/hcygit1/AlphaMind?style=social"/></a>
-  <a href="https://arxiv.org/abs/2412.20138"><img alt="论文" src="https://img.shields.io/badge/论文-arXiv_2412.20138-B31B1B?logo=arxiv"/></a>
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/License-Apache_2.0-blue"/></a>
-  <a href="./CHANGES_FROM_UPSTREAM.md"><img alt="改动记录" src="https://img.shields.io/badge/改动记录-CHANGES-orange"/></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-pipeline-dark.svg">
+    <img src="assets/hero-pipeline-light.svg" width="100%" alt="AlphaMind 决策流水线：7 Analyst → Bull/Bear 辩论 → Research Manager → Trader → 三方风险辩论 → Portfolio Manager"/>
+  </picture>
 </p>
 
 ---
@@ -68,32 +83,15 @@
 
 ## 架构概览
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    7 Analyst 研报生成                      │
-│  Market → Social → News → Fundamentals                   │
-│  → Policy → Hot Money → Lockup                           │
-│         （每个 Analyst 带工具循环）                          │
-├─────────────────────────────────────────────────────────┤
-│               Bull vs Bear 投研辩论                       │
-│         Bull Researcher ←→ Bear Researcher               │
-│               （最多 N 轮辩论）                             │
-├─────────────────────────────────────────────────────────┤
-│              Research Manager 综合研判                     │
-│         （深度思考 LLM，输出投资计划）                       │
-├─────────────────────────────────────────────────────────┤
-│                  Trader 交易方案                          │
-│         （A 股约束：T+1/涨跌停/手数）                       │
-├─────────────────────────────────────────────────────────┤
-│        Aggressive ←→ Conservative ←→ Neutral             │
-│               三方风险辩论                                 │
-├─────────────────────────────────────────────────────────┤
-│            Portfolio Manager 最终决策                      │
-│     （深度思考 LLM，输出 Buy/Hold/Sell + 仓位）             │
-└─────────────────────────────────────────────────────────┘
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
+    <img src="assets/architecture-light.svg" width="100%" alt="AlphaMind 架构：React 前端 → FastAPI 服务层 → LangGraph 编排引擎 → SQLite / A 股数据源 / LLM 提供方"/>
+  </picture>
+</p>
 
 **双 LLM 设计**：
+
 - `quick_think_llm`：所有 Analyst、Researcher、Trader、Risk Debater
 - `deep_think_llm`：Research Manager 和 Portfolio Manager（需要综合全局信息做决策）
 
@@ -158,7 +156,10 @@ pip install -e ".[google]"
 
 > **必须使用 API Key**，不能用 Claude/ChatGPT 订阅版。每次分析需 30-50 次 LLM 调用，只有 API 模式支持。
 
-在项目根目录创建 `.env` 文件，按你选择的供应商配置：
+在项目根目录创建 `.env` 文件，按你选择的供应商配置（展开查看全部方案）：
+
+<details>
+<summary><b>LLM 供应商配置（MiniMax / DeepSeek / 智谱 / 通义 / OpenAI / Anthropic / Kimi）</b></summary>
 
 ```bash
 # ── 方案 A：MiniMax（推荐，国内直连，性价比高）──────────
@@ -186,6 +187,8 @@ ANTHROPIC_API_KEY=sk-ant-xxx
 # ── 方案 G：Kimi（Anthropic 兼容 API）────────────────
 ANTHROPIC_AUTH_TOKEN=your-kimi-token
 ```
+
+</details>
 
 ### 3. 运行分析
 
@@ -260,17 +263,39 @@ alphamind-web
 - **Review & Analytics**：结算复盘，相对沪深 300 的超额收益归因
 - **Agent 助手**：对话式查询报告与页面上下文
 
-### 截图
+### 界面一览
 
-<p align="center">
-  <img src="assets/web-ui-welcome.png" width="80%" alt="AlphaMind 投研工作台 - Deep Research"/>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-deep-research.png" alt="Deep Research：一键发起深度投研，SSE 实时进度"/><br>
+      <sub><b>Deep Research</b> · 一键发起多 Agent 深度投研</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-paper-trading.png" alt="Paper Trading：T+1 模拟交易闭环"/><br>
+      <sub><b>Paper Trading</b> · 决策一键转订单，T+1 撮合仿真</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-factor-lab.png" alt="Factor Lab：因子 IC / 分层回测"/><br>
+      <sub><b>Factor Lab</b> · 因子 IC / 分层 / 多空检验</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-review-analytics.png" alt="Review & Analytics：结算复盘与超额归因"/><br>
+      <sub><b>Review &amp; Analytics</b> · 结算复盘，相对沪深 300 归因</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## 配置说明
 
-所有配置通过 `config` 字典传入，完整选项：
+所有配置通过 `config` 字典传入：
+
+<details>
+<summary><b>完整配置选项（点击展开）</b></summary>
 
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
@@ -285,9 +310,14 @@ alphamind-web
 | `checkpoint_enabled` | `False` | 启用 SQLite 断点续跑 |
 | `memory_log_max_entries` | `None` | 交易记忆最大条目数 |
 
+</details>
+
 ---
 
 ## 项目结构
+
+<details>
+<summary><b>目录结构（点击展开）</b></summary>
 
 ```
 AlphaMind/
@@ -316,17 +346,9 @@ AlphaMind/
 │       ├── propagation.py     # 状态初始化与传播
 │       ├── reflection.py      # 交易反思（CSI 300 基准）
 │       └── conditional_logic.py
-├── web/
-│   ├── app.py                 # 当前 Streamlit 主入口（后续可替换为 React/Vue）
-│   ├── runner.py              # Streamlit 后台线程运行分析
-│   ├── progress.py            # Streamlit 进度追踪状态
-│   ├── history.py             # 历史记录扫描
-│   ├── pdf_export.py          # PDF 报告生成
-│   ├── launch.py              # CLI 启动器
-│   └── components/            # UI 组件
-│       ├── sidebar.py         # 侧边栏（输入 + 历史）
-│       ├── progress_panel.py  # 实时进度面板
-│       └── report_viewer.py   # 报告展示
+├── server/                    # FastAPI 服务层（SSE / 模拟交易闭环 / 调度）
+├── frontend/                  # Vite + React 投研工作台
+├── web/                       # Streamlit 旧入口（兼容保留）
 ├── scripts/
 │   ├── smoke_structured_output.py
 │   └── manual/                # 手工诊断脚本
@@ -338,6 +360,8 @@ AlphaMind/
 ├── LICENSE                    # Apache 2.0 许可证
 └── pyproject.toml             # 包定义与依赖
 ```
+
+</details>
 
 ---
 

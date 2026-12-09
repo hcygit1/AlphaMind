@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="alphamind-arch-title alphamind-arch-desc" id="alphamind-arch-root">
+        <title id="alphamind-arch-title">AlphaMind 架构总览</title>
+        <desc id="alphamind-arch-desc">AlphaMind 项目架构：React 前端经 FastAPI 服务层调用 LangGraph 多 Agent 编排引擎，引擎调用双 LLM 与 A 股数据源，服务层读写 SQLite，调度服务每日定时触发研究任务。</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #alphamind-arch-root { --color-paper:   #f5f8f6;   
+      --color-ink:     #14231e;   
+      --color-muted:   #55685e;   
+      --color-soft:    #5e7167;
+      --color-accent:  #147d6f;   
+      --color-link:    #1c668c;   
+      --font-sans:     'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif SC', 'Songti SC', serif;
+      --font-mono:     'Geist Mono', 'Noto Sans Mono CJK SC', ui-monospace, monospace; }
+      #alphamind-arch-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #alphamind-arch-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#alphamind-arch-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="alphamind-arch-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#55685e"/></marker>
+          <marker id="alphamind-arch-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#147d6f"/></marker>
+          <marker id="alphamind-arch-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1c668c"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f8f6"/>
+
+        <!-- ===== zones (bg layer) ===== -->
+        <rect x="200" y="176" width="880" height="128" rx="8" fill="#14231e" stroke="#14231e" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="216" y="180" width="128" height="12" rx="2" fill="#f5f8f6"/>
+        <text x="280" y="190" fill="#5e7167" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SERVICE LAYER · SERVER/</text>
+
+        <rect x="200" y="352" width="880" height="128" rx="8" fill="#14231e" stroke="#14231e" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="216" y="356" width="136" height="12" rx="2" fill="#f5f8f6"/>
+        <text x="284" y="366" fill="#5e7167" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">CORE ENGINE · ALPHAMIND/</text>
+
+        <!-- ===== arrows ===== -->
+        <!-- A1 frontend -> FastAPI (headline, accent) -->
+        <path d="M 640,128 V 184 Q 640,192 632,192 H 452 Q 444,192 444,200 V 216" fill="none" stroke="#147d6f" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow-accent)"/>
+        <rect x="650" y="148" width="58" height="14" rx="2" fill="#f5f8f6"/>
+        <text x="679" y="158" fill="#5e7167" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HTTP · SSE</text>
+
+        <!-- A2 FastAPI -> LangGraph -->
+        <path d="M 380,288 V 392" fill="none" stroke="#55685e" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow)"/>
+        <rect x="388" y="332" width="62" height="14" rx="2" fill="#f5f8f6"/>
+        <text x="419" y="342" fill="#5e7167" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESEARCH</text>
+
+        <!-- A3 scheduler -> LangGraph (scheduled, dashed) -->
+        <path d="M 780,288 V 320 Q 780,328 772,328 H 516 Q 508,328 508,336 V 392" fill="none" stroke="#55685e" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#alphamind-arch-arrow)"/>
+        <rect x="616" y="308" width="42" height="14" rx="2" fill="#f5f8f6"/>
+        <text x="637" y="318" fill="#5e7167" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DAILY</text>
+
+        <!-- A4 FastAPI -> SQLite -->
+        <path d="M 256,244 H 184 Q 176,244 176,252 V 564 Q 176,572 184,572 H 248" fill="none" stroke="#55685e" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow)"/>
+        <rect x="96" y="396" width="72" height="14" rx="2" fill="#f5f8f6"/>
+        <text x="132" y="406" fill="#5e7167" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">READ/WRITE</text>
+
+        <!-- A5 LangGraph -> market data feeds (external) -->
+        <path d="M 572,464 V 492 Q 572,500 580,500 H 688 Q 696,500 696,508 V 536" fill="none" stroke="#1c668c" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow-link)"/>
+        <rect x="594" y="480" width="80" height="14" rx="2" fill="#f5f8f6"/>
+        <text x="634" y="490" fill="#5e7167" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MARKET DATA</text>
+
+        <!-- A6 LLM clients -> providers (external) -->
+        <path d="M 852,464 V 508 Q 852,516 860,516 H 1000 Q 1008,516 1008,524 V 536" fill="none" stroke="#1c668c" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow-link)"/>
+        <rect x="878" y="496" width="66" height="14" rx="2" fill="#f5f8f6"/>
+        <text x="911" y="506" fill="#5e7167" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">API · STDIO</text>
+
+        <!-- A7 LangGraph -> LLM clients -->
+        <path d="M 632,428 H 680" fill="none" stroke="#55685e" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow)"/>
+
+        <!-- ===== nodes ===== -->
+        <!-- frontend (input) -->
+        <rect x="472" y="56" width="336" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="472" y="56" width="336" height="72" rx="6" fill="#55685e" stroke="#5e7167" stroke-width="1" fill-opacity="0.10"/>
+        <rect x="480" y="64" width="24" height="12" rx="2" fill="none" stroke="#5e7167" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="492" y="73" fill="#5e7167" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FE</text>
+        <text x="640" y="96" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">前端工作台</text>
+        <text x="640" y="113" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">vite + react · 8 pages · swr</text>
+
+        <!-- FastAPI (backend) -->
+        <rect x="256" y="216" width="376" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="256" y="216" width="376" height="72" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+        <rect x="264" y="224" width="28" height="12" rx="2" fill="none" stroke="#14231e" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="278" y="233" fill="#14231e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em" fill-opacity="0.80">API</text>
+        <text x="444" y="256" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">FastAPI 服务层</text>
+        <text x="444" y="273" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">fastapi · 9 routers · sse</text>
+
+        <!-- scheduler (backend) -->
+        <rect x="680" y="216" width="344" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="680" y="216" width="344" height="72" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+        <rect x="688" y="224" width="36" height="12" rx="2" fill="none" stroke="#14231e" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="706" y="233" fill="#14231e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em" fill-opacity="0.80">CRON</text>
+        <text x="852" y="256" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">调度服务</text>
+        <text x="852" y="273" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">daily watchlist research</text>
+
+        <!-- LangGraph engine (focal) -->
+        <rect x="256" y="392" width="376" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="256" y="392" width="376" height="72" rx="6" fill="#147d6f" stroke="#147d6f" stroke-width="1.2" fill-opacity="0.12"/>
+        <rect x="264" y="400" width="40" height="12" rx="2" fill="none" stroke="#147d6f" stroke-width="0.8" stroke-opacity="0.50"/>
+        <text x="284" y="409" fill="#147d6f" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GRAPH</text>
+        <text x="444" y="432" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">LangGraph 编排引擎</text>
+        <text x="444" y="449" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">7 analysts · debate · trader · pm</text>
+
+        <!-- LLM clients (backend) -->
+        <rect x="680" y="392" width="344" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="680" y="392" width="344" height="72" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+        <rect x="688" y="400" width="30" height="12" rx="2" fill="none" stroke="#14231e" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="703" y="409" fill="#14231e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em" fill-opacity="0.80">LLM</text>
+        <text x="852" y="432" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">LLM 客户端层</text>
+        <text x="852" y="449" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">quick + deep dual llm</text>
+
+        <!-- SQLite (store) -->
+        <rect x="248" y="536" width="272" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="248" y="536" width="272" height="72" rx="6" fill="#14231e" stroke="#55685e" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="256" y="544" width="24" height="12" rx="2" fill="none" stroke="#55685e" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="268" y="553" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="384" y="576" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">SQLite 数据库</text>
+        <text x="384" y="593" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sqlite · 20 tables · wal</text>
+
+        <!-- market data feeds (external) -->
+        <rect x="560" y="536" width="272" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="560" y="536" width="272" height="72" rx="6" fill="#14231e" stroke="#14231e" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <rect x="568" y="544" width="34" height="12" rx="2" fill="none" stroke="#14231e" stroke-width="0.8" stroke-opacity="0.30"/>
+        <text x="585" y="553" fill="#14231e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em" fill-opacity="0.60">FEED</text>
+        <text x="696" y="576" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">A 股数据源</text>
+        <text x="696" y="593" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mootdx eastmoney sina tencent</text>
+
+        <!-- LLM providers (external) -->
+        <rect x="872" y="536" width="272" height="72" rx="6" fill="#f5f8f6"/>
+        <rect x="872" y="536" width="272" height="72" rx="6" fill="#14231e" stroke="#14231e" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <rect x="880" y="544" width="34" height="12" rx="2" fill="none" stroke="#14231e" stroke-width="0.8" stroke-opacity="0.30"/>
+        <text x="897" y="553" fill="#14231e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em" fill-opacity="0.60">PROV</text>
+        <text x="1008" y="576" fill="#14231e" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">LLM 提供方</text>
+        <text x="1008" y="593" fill="#55685e" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">deepseek openrouter workbuddy acp</text>
+
+        <!-- ===== legend ===== -->
+        <line x1="40" y1="656" x2="1240" y2="656" stroke="#14231e" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="40" y="684" fill="#55685e" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <rect x="140" y="676" width="16" height="10" rx="2" fill="#147d6f" stroke="#147d6f" stroke-width="0.8" fill-opacity="0.12"/>
+        <text x="162" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">FOCAL</text>
+
+        <rect x="250" y="676" width="16" height="10" rx="2" fill="#ffffff" stroke="#14231e" stroke-width="0.8"/>
+        <text x="272" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">SERVICE</text>
+
+        <rect x="376" y="676" width="16" height="10" rx="2" fill="#14231e" stroke="#55685e" stroke-width="0.8" fill-opacity="0.05"/>
+        <text x="398" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">STORE</text>
+
+        <rect x="480" y="676" width="16" height="10" rx="2" fill="#14231e" stroke="#14231e" stroke-width="0.8" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="502" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">EXTERNAL</text>
+
+        <rect x="608" y="676" width="16" height="10" rx="2" fill="#55685e" stroke="#5e7167" stroke-width="0.8" fill-opacity="0.10"/>
+        <text x="630" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">INPUT</text>
+
+        <line x1="704" y1="681" x2="732" y2="681" stroke="#55685e" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow)"/>
+        <text x="744" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">INTERNAL</text>
+
+        <line x1="830" y1="681" x2="858" y2="681" stroke="#1c668c" stroke-width="1.2" marker-end="url(#alphamind-arch-arrow-link)"/>
+        <text x="870" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">EXTERNAL CALL</text>
+
+        <line x1="1000" y1="681" x2="1028" y2="681" stroke="#55685e" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#alphamind-arch-arrow)"/>
+        <text x="1040" y="684" fill="#55685e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">SCHEDULED</text>
+
+      </svg>

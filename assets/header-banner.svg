@@ -1,0 +1,45 @@
+<svg viewBox="0 0 1280 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hb-t hb-d" width="1280">
+  <title id="hb-t">AlphaMind — A 股多 Agent 智能投研系统</title>
+  <desc id="hb-d">AlphaMind 项目横幅：墨绿渐变波浪背景，标题 AlphaMind 与副标题 A 股多 Agent 智能投研系统。</desc>
+  <defs>
+    <linearGradient id="hb-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17917f"/>
+      <stop offset="0.55" stop-color="#147d6f"/>
+      <stop offset="1" stop-color="#0d4f46"/>
+    </linearGradient>
+    <style>
+      .hb-title { font: 400 58px 'Instrument Serif', 'Noto Serif SC', 'Songti SC', serif; fill: #ffffff; letter-spacing: 0.01em; }
+      .hb-sub   { font: 500 17px 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: rgba(255,255,255,0.88); letter-spacing: 0.28em; }
+      .hb-wave-back  { animation: hbDrift 12s linear infinite; }
+      .hb-wave-front { animation: hbDrift 8s linear infinite; }
+      @keyframes hbDrift {
+        from { transform: translateX(0); }
+        to   { transform: translateX(-1280px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hb-wave-back, .hb-wave-front { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1280" height="220" fill="url(#hb-bg)"/>
+
+  <!-- 后层波浪（慢速、低不透明度，相位错开） -->
+  <g class="hb-wave-back" aria-hidden="true" focusable="false" opacity="0.45">
+    <path fill="#0d4f46" d="M 0,150
+      C 213,128 427,128 640,150 C 853,172 1067,172 1280,150
+      C 1493,128 1707,128 1920,150 C 2133,172 2347,172 2560,150
+      L 2560,220 L 0,220 Z"/>
+  </g>
+
+  <!-- 前层波浪（主视觉） -->
+  <g class="hb-wave-front" aria-hidden="true" focusable="false">
+    <path fill="#0b463e" d="M 0,172
+      C 213,150 427,150 640,172 C 853,194 1067,194 1280,172
+      C 1493,150 1707,150 1920,172 C 2133,194 2347,194 2560,172
+      L 2560,220 L 0,220 Z"/>
+  </g>
+
+  <text class="hb-title" x="640" y="106" text-anchor="middle">AlphaMind</text>
+  <text class="hb-sub" x="640" y="142" text-anchor="middle">A 股多 Agent 智能投研系统</text>
+</svg>

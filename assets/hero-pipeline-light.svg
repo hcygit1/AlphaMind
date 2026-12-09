@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 840" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hp-t hp-d" data-motion-mode="reveal" data-step-count="6" id="hero-pipeline-root">
+  <title id="hp-t">AlphaMind 多 Agent 投研决策流水线</title>
+  <desc id="hp-d">7 个分析师（含 3 个 A 股特化角色）产出研报，流入 Bull/Bear 多空辩论，经 Research Manager 综合研判与 Trader 交易方案，再经三方风险辩论，最终由 Portfolio Manager 输出买入/持有/卖出决策与仓位建议。</desc>
+  <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #hero-pipeline-root .rv { animation: hero-pipeline-root-amReveal 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--d, 0s); }
+      @keyframes hero-pipeline-root-amReveal { from { opacity: 0.14; transform: translateY(8px); }
+    to   { opacity: 1;    transform: translateY(0); } }
+      #hero-pipeline-root .flow { stroke-dasharray: 3 9;
+    animation: hero-pipeline-root-amFlow 3.6s linear infinite; }
+      @keyframes hero-pipeline-root-amFlow { from { stroke-dashoffset: 0; }
+    to   { stroke-dashoffset: -48; } }
+      @media (prefers-reduced-motion: reduce) {
+#hero-pipeline-root .rv, #hero-pipeline-root .flow { animation: none !important; }
+}
+      #hero-pipeline-root text { user-select: none; }
+      #hero-pipeline-root .name { font: 600 13px 'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #14231e; }
+      #hero-pipeline-root .name-c { font: 600 13px 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #14231e; }
+      #hero-pipeline-root .sub { font: 400 9px 'Geist Mono', ui-monospace, monospace; fill: #55685e; letter-spacing: 0.04em; }
+      #hero-pipeline-root .band-label { font: 500 12px 'Noto Sans SC', 'PingFang SC', sans-serif; fill: #55685e; }
+      #hero-pipeline-root .title { font: 400 26px 'Instrument Serif', 'Noto Serif SC', 'Songti SC', serif; fill: #14231e; }
+      #hero-pipeline-root .tag { font: 500 12px 'Noto Sans SC', 'PingFang SC', sans-serif; fill: #147d6f; }
+      #hero-pipeline-root .legend { font: 400 12px 'Noto Sans SC', 'PingFang SC', sans-serif; fill: #55685e; }
+      #hero-pipeline-root .bracket-label { font: 500 12px 'Noto Sans SC', 'PingFang SC', sans-serif; fill: #147d6f; }</style>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="840" fill="#f5f8f6"/>
+
+  <!-- ═══ Step 0 · 标题 ═══ -->
+  <g class="rv" style="--d: 0s">
+    <text class="eyebrow" x="640" y="40" text-anchor="middle">DECISION PIPELINE · 7 ANALYSTS → BULL / BEAR DEBATE → PORTFOLIO MANAGER</text>
+    <text class="title" x="640" y="76" text-anchor="middle">AlphaMind 多 Agent 投研决策流水线</text>
+  </g>
+
+  <!-- ═══ Step 1 · 7 Analyst ═══ -->
+  <g class="rv" style="--d: 0.72s">
+    <!-- 原版 4 角色（白底） -->
+    <g>
+      <rect x="32"  y="112" width="160" height="64" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+      <text class="name-c" x="112" y="138" text-anchor="middle">市场分析师</text>
+      <text class="sub" x="112" y="158" text-anchor="middle">MARKET</text>
+    </g>
+    <g>
+      <rect x="208" y="112" width="160" height="64" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+      <text class="name-c" x="288" y="138" text-anchor="middle">舆情分析师</text>
+      <text class="sub" x="288" y="158" text-anchor="middle">SOCIAL</text>
+    </g>
+    <g>
+      <rect x="384" y="112" width="160" height="64" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+      <text class="name-c" x="464" y="138" text-anchor="middle">新闻分析师</text>
+      <text class="sub" x="464" y="158" text-anchor="middle">NEWS</text>
+    </g>
+    <g>
+      <rect x="560" y="112" width="160" height="64" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+      <text class="name-c" x="640" y="138" text-anchor="middle">基本面分析师</text>
+      <text class="sub" x="640" y="158" text-anchor="middle">FUNDAMENTALS</text>
+    </g>
+    <!-- A 股特化 3 角色（墨绿 tint + 角标） -->
+    <g>
+      <rect x="736" y="112" width="160" height="64" rx="6" fill="#147d6f" stroke="#147d6f" stroke-width="1" fill-opacity="0.12"/>
+      <text class="tag" x="880" y="130" text-anchor="end">A股</text>
+      <text class="name-c" x="808" y="146" text-anchor="middle">政策分析师</text>
+      <text class="sub" x="808" y="164" text-anchor="middle">POLICY</text>
+    </g>
+    <g>
+      <rect x="912" y="112" width="160" height="64" rx="6" fill="#147d6f" stroke="#147d6f" stroke-width="1" fill-opacity="0.12"/>
+      <text class="tag" x="1056" y="130" text-anchor="end">A股</text>
+      <text class="name-c" x="984" y="146" text-anchor="middle">游资追踪师</text>
+      <text class="sub" x="984" y="164" text-anchor="middle">HOT MONEY</text>
+    </g>
+    <g>
+      <rect x="1088" y="112" width="160" height="64" rx="6" fill="#147d6f" stroke="#147d6f" stroke-width="1" fill-opacity="0.12"/>
+      <text class="tag" x="1232" y="130" text-anchor="end">A股</text>
+      <text class="name-c" x="1160" y="146" text-anchor="middle">解禁监控师</text>
+      <text class="sub" x="1160" y="164" text-anchor="middle">LOCKUP</text>
+    </g>
+    <!-- A 股特化括线 -->
+    <path d="M 736,196 v 8 H 1248 v -8" fill="none" stroke="#147d6f" stroke-width="1" opacity="0.55"/>
+    <text class="bracket-label" x="992" y="222" text-anchor="middle">A 股特化角色</text>
+    <!-- 汇流箭头 -->
+    <line class="flow" x1="640" y1="232" x2="640" y2="256" stroke="#147d6f" stroke-width="1.6"/>
+    <path d="M 634,254 L 640,262 L 646,254" fill="none" stroke="#147d6f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="band-label" x="656" y="250">研报流入</text>
+  </g>
+
+  <!-- ═══ Step 2 · Bull vs Bear ═══ -->
+  <g class="rv" style="--d: 1.44s">
+    <rect x="440" y="264" width="160" height="56" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+    <text class="name-c" x="520" y="288" text-anchor="middle">Bull 研究员</text>
+    <text class="sub" x="520" y="306" text-anchor="middle">BULLISH CASE</text>
+    <rect x="680" y="264" width="160" height="56" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+    <text class="name-c" x="760" y="288" text-anchor="middle">Bear 研究员</text>
+    <text class="sub" x="760" y="306" text-anchor="middle">BEARISH CASE</text>
+    <circle cx="640" cy="292" r="14" fill="#147d6f" stroke="#147d6f" stroke-width="1" fill-opacity="0.12"/>
+    <text class="tag" x="640" y="296" text-anchor="middle" style="font: 600 11px &#x27;Geist&#x27;, sans-serif;">VS</text>
+    <text class="band-label" x="640" y="340" text-anchor="middle">多空辩论 · 最多 N 轮</text>
+    <line class="flow" x1="640" y1="352" x2="640" y2="376" stroke="#147d6f" stroke-width="1.6"/>
+    <path d="M 634,374 L 640,382 L 646,374" fill="none" stroke="#147d6f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="band-label" x="656" y="370">投资计划</text>
+  </g>
+
+  <!-- ═══ Step 3 · Research Manager ═══ -->
+  <g class="rv" style="--d: 2.16s">
+    <rect x="460" y="392" width="360" height="64" rx="8" fill="#147d6f" stroke="#147d6f" stroke-width="1.2" fill-opacity="0.12"/>
+    <text class="name" x="640" y="418" text-anchor="middle">Research Manager 综合研判</text>
+    <text class="sub" x="640" y="440" text-anchor="middle">DEEP THINK LLM</text>
+    <line class="flow" x1="640" y1="460" x2="640" y2="484" stroke="#147d6f" stroke-width="1.6"/>
+    <path d="M 634,482 L 640,490 L 646,482" fill="none" stroke="#147d6f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="band-label" x="656" y="478">交易方案</text>
+  </g>
+
+  <!-- ═══ Step 4 · Trader ═══ -->
+  <g class="rv" style="--d: 2.88s">
+    <rect x="460" y="500" width="360" height="64" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+    <text class="name-c" x="640" y="526" text-anchor="middle">Trader 交易方案</text>
+    <text class="sub" x="640" y="548" text-anchor="middle">T+1 · PRICE LIMIT · LOT SIZE</text>
+    <line class="flow" x1="640" y1="568" x2="640" y2="592" stroke="#147d6f" stroke-width="1.6"/>
+    <path d="M 634,590 L 640,598 L 646,590" fill="none" stroke="#147d6f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="band-label" x="656" y="586">风控评估</text>
+  </g>
+
+  <!-- ═══ Step 5 · 三方风险辩论 ═══ -->
+  <g class="rv" style="--d: 3.6s">
+    <rect x="352" y="608" width="176" height="56" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+    <text class="name-c" x="440" y="632" text-anchor="middle">激进辩手</text>
+    <text class="sub" x="440" y="650" text-anchor="middle">AGGRESSIVE</text>
+    <rect x="552" y="608" width="176" height="56" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+    <text class="name-c" x="640" y="632" text-anchor="middle">保守辩手</text>
+    <text class="sub" x="640" y="650" text-anchor="middle">CONSERVATIVE</text>
+    <rect x="752" y="608" width="176" height="56" rx="6" fill="#ffffff" stroke="#14231e" stroke-width="1"/>
+    <text class="name-c" x="840" y="632" text-anchor="middle">中立辩手</text>
+    <text class="sub" x="840" y="650" text-anchor="middle">NEUTRAL</text>
+    <line class="flow" x1="640" y1="668" x2="640" y2="692" stroke="#147d6f" stroke-width="1.6"/>
+    <path d="M 634,690 L 640,698 L 646,690" fill="none" stroke="#147d6f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="band-label" x="656" y="686">最终决策</text>
+  </g>
+
+  <!-- ═══ Step 6 · Portfolio Manager ═══ -->
+  <g class="rv" style="--d: 4.32s">
+    <rect x="400" y="708" width="480" height="76" rx="8" fill="#147d6f" stroke="#147d6f" stroke-width="1.2" fill-opacity="0.12"/>
+    <text class="name" x="640" y="734" text-anchor="middle">Portfolio Manager 最终决策</text>
+    <!-- 决策胶囊：买入=涨红 / 持有=中性 / 卖出=跌绿（A 股语义） -->
+    <g>
+      <rect x="468" y="748" width="88" height="24" rx="12" fill="#c23b3b" stroke="#c23b3b" stroke-width="0.8" fill-opacity="0.14"/>
+      <text class="name-c" x="512" y="764" text-anchor="middle">买入</text>
+    </g>
+    <g>
+      <rect x="596" y="748" width="88" height="24" rx="12" fill="#14231e" stroke="#8aa69a" stroke-width="0.8" fill-opacity="0.06"/>
+      <text class="name-c" x="640" y="764" text-anchor="middle">持有</text>
+    </g>
+    <g>
+      <rect x="724" y="748" width="88" height="24" rx="12" fill="#1e7f4f" stroke="#1e7f4f" stroke-width="0.8" fill-opacity="0.14"/>
+      <text class="name-c" x="768" y="764" text-anchor="middle">卖出</text>
+    </g>
+    <text class="sub" x="640" y="796" text-anchor="middle">DEEP THINK LLM · POSITION SIZING</text>
+  </g>
+
+  <!-- ═══ 图例 ═══ -->
+  <g class="rv" style="--d: 4.8s">
+    <text class="legend" x="640" y="828" text-anchor="middle">
+      <tspan fill="#147d6f">■</tspan> 墨绿 = A 股特化角色 / 深度思考节点　·　双 LLM 架构：Analyst / Trader / 风险辩手 = quick，Manager / PM = deep
+    </text>
+  </g>
+</svg>
